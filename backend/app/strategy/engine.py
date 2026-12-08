@@ -250,7 +250,7 @@ def _resolve_required_features(meta: dict, mod, filter_history_fn, path: Path) -
     declared = frozenset(meta.get("required_features", []) or []) | frozenset(
         getattr(mod, "REQUIRED_FEATURES", []) or []
     )
-    if declared or filter_history_fn is None:
+    if filter_history_fn is None:
         return declared
     from app.strategy.feature_deps import infer_features_from_sources
 
@@ -258,17 +258,31 @@ def _resolve_required_features(meta: dict, mod, filter_history_fn, path: Path) -
     try:
         sources = [p.read_text(encoding="utf-8") for p in family]
     except OSError as e:
-        logger.debug("strategy %s: 依赖源码读取失败, 保持全量兜底: %s", meta.get("id", "<unknown>"), e)
+        logger.debug("strategy %s: 依赖源码读取失败, 保持已声明依赖: %s", meta.get("id", "<unknown>"), e)
         return declared
     inferred = infer_features_from_sources(sources)
     if inferred is None:
+        # AST 不可证明时保持原声明 (fail-closed); 若声明为空, 回测层仍走全量兜底。
         return declared
-    logger.info(
-        "strategy %s: 依赖源码 AST 推导出 %d 个依赖列, 免除回测全量兜底",
-        meta.get("id", "<unknown>"),
-        len(inferred),
-    )
-    return inferred
+    # 显式声明可能与 filter_history 实际引用不一致 (如只声明了 ma20 却用了
+    # prev_close)。回测按声明裁剪窄列, 选股用 enriched 全量列, 两边行为不一致
+    # → 回测 ColumnNotFoundError。两者取并集修复: AST 推导结果已是 known 列且
+    # fail-closed, 多载列只影响性能, 漏列会静默算错。
+    merged = declared | inferred
+    if merged != declared:
+        logger.info(
+            "strategy %s: AST 补齐 %d 个漏声明依赖列: %s",
+            meta.get("id", "<unknown>"),
+            len(merged - declared),
+            sorted(merged - declared),
+        )
+    elif not declared:
+        logger.info(
+            "strategy %s: 依赖源码 AST 推导出 %d 个依赖列, 免除回测全量兜底",
+            meta.get("id", "<unknown>"),
+            len(inferred),
+        )
+    return merged
 
 
 @lru_cache(maxsize=32)

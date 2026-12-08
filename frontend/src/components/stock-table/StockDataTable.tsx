@@ -55,6 +55,9 @@ function alignThClass(align: ColumnConfig['align']): string {
   return 'px-3 py-2.5 font-medium whitespace-nowrap'
 }
 
+/** 未测量行的初始行高估值（px），首次实测后即被真实行高覆盖。 */
+const DEFAULT_ROW_HEIGHT = 40
+
 export function StockDataTable({
   columns, rows, renderCell,
   rowKey = (r: any) => r.symbol,
@@ -75,15 +78,21 @@ export function StockDataTable({
   const computedMinWidth = minWidth ?? Math.max(900, visibleColumns.length * 110)
   const virtualized = rows.length > VIRTUAL_LIST_THRESHOLD
   const { getScrollElement, scrollMargin } = useParentScroll(containerRef, virtualized)
+  // 行高随列配置变化（分时/日k 列展开后明显变高）。固定估值会让未测量行的偏移量
+  // 整体偏离真实值，滚动时在列表首尾留下空白并造成跳动；用最近一次实测行高做估值。
+  const rowHeightRef = useRef(DEFAULT_ROW_HEIGHT)
   const rowVirtualizer = useVirtualizer({
     count: virtualized ? rows.length : 0,
     getScrollElement,
-    estimateSize: () => 56,
+    estimateSize: () => rowHeightRef.current,
     getItemKey: index => rowKey(rows[index]),
     overscan: 10,
     scrollMargin,
   })
   const virtualRows = virtualized ? rowVirtualizer.getVirtualItems() : []
+  if (virtualRows.length > 0 && virtualRows[0].size > 0) {
+    rowHeightRef.current = virtualRows[0].size
+  }
   const totalSize = virtualized ? rowVirtualizer.getTotalSize() : 0
   const firstVirtualRow = virtualRows[0]
   const lastVirtualRow = virtualRows[virtualRows.length - 1]

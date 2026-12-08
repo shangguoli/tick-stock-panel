@@ -2033,7 +2033,11 @@ export function Watchlist() {
                 // 其余纯数据列 → 共享原语
                 return renderBuiltinDataCell(r, col)
               }}
-              className="rounded-card overflow-x-auto"
+              // 不能给表格外层加 overflow-x-auto: overflow-x 非 visible 时 CSS 会把
+              // overflow-y 一并算成 auto，该容器即成为 sticky 的滚动容器（自身不滚动），
+              // 表头永远吸不住页面滚动条。横向溢出交给外层 flex-1 overflow-y-auto
+              // （其 overflow-x 已按规范计算为 auto）承接。
+              className="rounded-card"
             />
           ) : !virtualizeCards ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3">

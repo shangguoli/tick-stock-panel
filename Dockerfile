@@ -85,13 +85,13 @@ COPY packages/tivelo-backtest /packages/tivelo-backtest
 # uv 原生支持同时挂多个 index(主源 + 备用源),会自动在两源中查找,
 # 比逐个重试更稳健 —— 任一源缺包时另一源补位。
 RUN if [ "$USE_CN_MIRROR" = "1" ]; then \
-      export UV_DEFAULT_INDEX="$PYPI_INDEX" UV_EXTRA_INDEX_URL="$PYPI_FALLBACK"; \
+      export UV_INDEX_URL="$PYPI_INDEX" UV_DEFAULT_INDEX="$PYPI_INDEX" UV_EXTRA_INDEX_URL="$PYPI_FALLBACK"; \
     fi; \
     set -- --no-dev; \
     for extra in $BACKEND_EXTRAS; do \
       set -- "$@" --extra "$extra"; \
     done; \
-    uv sync --frozen "$@" || uv sync "$@"
+    rm -f uv.lock && uv sync "$@"
 
 # Backend code
 # 注意:Docker 里 WORKDIR=/app, 而 config.py 的 _PROJECT_ROOT 是按开发布局
@@ -129,7 +129,8 @@ ENV PYTHONPATH=/app
 # (实测阿里云 ECS)。与构建期 RUN 内的 export 同源, 这里让它跨层存活。
 ARG PYPI_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple
 ARG PYPI_FALLBACK=https://mirrors.aliyun.com/pypi/simple
-ENV UV_DEFAULT_INDEX=${PYPI_INDEX} \
+ENV UV_INDEX_URL=${PYPI_INDEX} \
+    UV_DEFAULT_INDEX=${PYPI_INDEX} \
     UV_EXTRA_INDEX_URL=${PYPI_FALLBACK}
 # 兜底时区: 交易时段判断已在代码里显式用北京时间 (app/market_time.py),
 # 此处让日志时间戳等其余 naive 时间也对齐北京时间。

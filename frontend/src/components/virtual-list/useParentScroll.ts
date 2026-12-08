@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from 'react'
+import { getPageScale } from '@/lib/pageZoom'
 
 export const VIRTUAL_LIST_THRESHOLD = 100
 
@@ -32,7 +33,12 @@ export function useParentScroll(
 
     const containerRect = containerRef.current.getBoundingClientRect()
     const scrollRect = scrollElement.getBoundingClientRect()
-    const next = containerRect.top - scrollRect.top + scrollElement.scrollTop
+    // #root 上有 transform: scale(z)（设置→系统→界面缩放）。getBoundingClientRect
+    // 返回视觉坐标（已乘 z），而 scrollTop 是布局坐标（未乘 z）。两者直接相加会让
+    // scrollMargin 随滚动线性漂移 ≈ (1-z)·scrollTop，虚拟列表据此算出的行区间整体
+    // 错位，表现为下滑越深、列表顶部空白越大。必须先除以 z 还原成布局坐标。
+    const scale = getPageScale() || 1
+    const next = (containerRect.top - scrollRect.top) / scale + scrollElement.scrollTop
     setScrollMargin(current => Math.abs(current - next) < 0.5 ? current : next)
   }, [containerRef, enabled, getScrollElement])
 

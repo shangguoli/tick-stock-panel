@@ -2412,8 +2412,8 @@ function AccountPanel({ acc, name, onDeleted }: { acc: string; name?: string; on
                 <div className="mt-2 space-y-1">
                   {trades.length === 0 && <div className="py-6 text-center text-xs text-muted">暂无成交</div>}
                   {trades.map((f: PaperFill) => (
-                    <div key={`${f.seq}-${f.order_id ?? 'corp'}`} className="flex items-center gap-2 rounded-btn px-2 py-1.5 font-mono text-xs hover:bg-elevated/50">
-                      <span className="w-14 shrink-0 text-muted">{f.date}</span>
+                    <div key={`${f.seq}-${f.order_id ?? 'corp'}`} className="flex items-center gap-2 whitespace-nowrap rounded-btn px-2 py-1.5 font-mono text-xs hover:bg-elevated/50">
+                      <span className="w-20 shrink-0 text-muted">{f.date}</span>
                       {f.kind === 'corp_action' ? (
                         <span className="text-accent">除权 ×{f.factor} ({f.symbol}: {f.qty_before} → )</span>
                       ) : (
@@ -2427,7 +2427,7 @@ function AccountPanel({ acc, name, onDeleted }: { acc: string; name?: string; on
                           )}
                           <span className="w-16 shrink-0 text-right">{f.qty}</span>
                           <span className="w-20 shrink-0 text-right">@ {fmtMoney(f.price, 3)}</span>
-                          <span className="w-16 shrink-0 text-right text-muted">费 {fmtMoney(f.fee)}</span>
+                          <span className="w-24 shrink-0 text-right text-muted">费 {fmtMoney(f.fee)}</span>
                         </>
                       )}
                     </div>
